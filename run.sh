@@ -21,7 +21,7 @@ else
     elif [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
         JAVA_BIN="$JAVA_HOME/bin/java"
     else
-        JAVA_BIN=java
+        JAVA_BIN=$(command -v java || true)
     fi
 fi
 
@@ -29,7 +29,7 @@ fi
 case "$XP_RATE" in
     '') ;;
     *[!0-9]*) echo "Usage: ./run.sh [xp rate]   e.g. ./run.sh (1x), ./run.sh 25, ./run.sh 50" >&2; exit 2 ;;
-    0) echo "The XP rate must be at least 1." >&2; exit 2 ;;
+    *) case "$XP_RATE" in *[1-9]*) ;; *) echo "The XP rate must be at least 1." >&2; exit 2 ;; esac ;;
 esac
 
 if [ ! -f "$WORLD_JAR" ] || [ ! -f "$CLIENT_JAR" ]; then

@@ -17,7 +17,7 @@ if exist "%ROOT_DIR%world\world-server.jar" if exist "%ROOT_DIR%client.jar" (
   set "CACHE_DIR=%ROOT_DIR%darkan-cache"
   set "JAVA_BIN=java"
   if exist "%ROOT_DIR%darkan-world-server\.jdk24\bin\java.exe" set "JAVA_BIN=%ROOT_DIR%darkan-world-server\.jdk24\bin\java.exe"
-  if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_BIN=%JAVA_HOME%\bin\java.exe"
+  if not exist "%ROOT_DIR%darkan-world-server\.jdk24\bin\java.exe" if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_BIN=%JAVA_HOME%\bin\java.exe"
 )
 rem With no rate given, the server uses the rate saved in game via ::xprate (default 1x).
 set "XP_RATE_ARG="
@@ -41,6 +41,15 @@ if not exist "%WORLD_JAR%" (
 )
 if not exist "%CLIENT_JAR%" (
   echo Offline game jars are missing. Run build-offline.bat first.
+  exit /b 1
+)
+if "%JAVA_BIN%"=="java" (
+  where java >nul 2>nul || (
+    echo JDK 24 is required. Set JAVA_HOME or install Java on PATH.
+    exit /b 1
+  )
+) else if not exist "%JAVA_BIN%" (
+  echo The Java runtime is missing: "%JAVA_BIN%"
   exit /b 1
 )
 if not exist "%CACHE_DIR%\main_file_cache.dat2" (

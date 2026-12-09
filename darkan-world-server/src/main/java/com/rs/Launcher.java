@@ -50,6 +50,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
+import java.nio.file.Path;
 import java.util.Date;
 import java.util.logging.Level;
 
@@ -71,6 +72,12 @@ public final class Launcher {
 		Settings.loadConfig();
 		if (!Settings.getConfig().isDebug())
 			Logger.setLevel(Level.WARNING);
+
+		if (Settings.getConfig().isSinglePlayer()) {
+			if (Runtime.version().feature() < 24) throw new IOException("Java 24 or newer is required.");
+			OfflineStartup.validate(Settings.getConfig().getWorldInfo().port(), System.getProperty("darkan.xpRate"),
+					Path.of(Settings.getConfig().getCachePath()), Path.of(Settings.getConfig().getSavePath()), Path.of(Settings.getDataPath()));
+		}
 
 		long currentTime = System.currentTimeMillis();
 
@@ -101,7 +108,10 @@ public final class Launcher {
 		}
 		WorldThread.init();
 		Logger.info(Launcher.class, "main", "Server launched in " + (System.currentTimeMillis() - currentTime) + " ms...");
-		Logger.info(Launcher.class, "main", "Server is listening at " + InetAddress.getLocalHost().getHostAddress() + ":" + Settings.getConfig().getWorldInfo().port() + "...");
+		if (Settings.getConfig().isSinglePlayer())
+			Logger.info(Launcher.class, "main", "Local protocol restricted to loopback; configured port " + Settings.getConfig().getWorldInfo().port());
+		else
+			Logger.info(Launcher.class, "main", "Server is listening at " + InetAddress.getLocalHost().getHostAddress() + ":" + Settings.getConfig().getWorldInfo().port() + "...");
 		if (!Settings.getConfig().isSinglePlayer()) {
 			Logger.info(Launcher.class, "main", "Player will be directed to "+Settings.getConfig().getWorldInfo()+"...");
 			Logger.info(Launcher.class, "main", "Registering world with lobby server...");

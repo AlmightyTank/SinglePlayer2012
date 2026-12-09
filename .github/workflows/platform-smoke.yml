@@ -38,6 +38,10 @@ jobs:
           cache-disabled: true
       - name: Cache-free regression and repository checks
         run: java tools/foundation/FoundationChecks.java --repo .
+      - name: Compile startup policy fixtures
+        run: javac -d build/foundation darkan-world-server/src/main/java/com/rs/OfflineStartup.java tools/foundation/StartupChecks.java
+      - name: Run startup policy fixtures
+        run: java -cp build/foundation StartupChecks
       - name: Check Unix launcher syntax
         if: runner.os != 'Windows'
         run: sh -n run.sh && sh -n build-offline.sh
@@ -49,6 +53,8 @@ jobs:
         run: gradle --offline --no-daemon -p darkan-world-server clean shadowJar
       - name: Rebuild client offline
         run: gradle --offline --no-daemon -p darkan-client clean shadowJar
+      - name: Inspect pinned core listener API (diagnostic)
+        run: javap -classpath darkan-world-server/build/libs/world-server-2.0.12-all.jar com.rs.lib.net.ServerChannelHandler
       - name: Create smoke-test cache marker
         shell: bash
         run: |

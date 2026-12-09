@@ -17,6 +17,7 @@
 package com.rs.net.decoders;
 
 import com.rs.Settings;
+import com.rs.OfflineStartup;
 import com.rs.cache.Cache;
 import com.rs.db.WorldDB;
 import com.rs.db.local.LocalAccountStore;
@@ -48,6 +49,10 @@ public final class WorldLoginDecoder extends Decoder {
 
 	@Override
 	public int decode(InputStream stream) {
+		if (Settings.getConfig().isSinglePlayer() && !OfflineStartup.isLoopback(session.getChannel().remoteAddress())) {
+			session.getChannel().close();
+			return -1;
+		}
 		session.setDecoder(null);
 		int packetId = stream.readUnsignedByte();
 		long update = World.getTicksTillUpdate();
@@ -162,7 +167,13 @@ public final class WorldLoginDecoder extends Decoder {
 
 		Account a = null;
 		if (Settings.getConfig().isSinglePlayer()) {
-			a = LocalAccountStore.authenticate(username, password);
+			try {
+				a = LocalAccountStore.authenticate(username, password);
+			} catch (Exception e) {
+				Logger.handle(WorldLoginDecoder.class, "decodeWorldLogin", "Local account could not be opened", e);
+				session.sendClientPacket(13);
+				return -1;
+			}
 		} else try {
 			a = LobbyCommunicator.authWorldLogin(username, password);
 		} catch (InterruptedException | ExecutionException | IOException e) {

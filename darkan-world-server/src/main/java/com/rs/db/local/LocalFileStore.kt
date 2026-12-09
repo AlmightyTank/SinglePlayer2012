@@ -14,7 +14,12 @@ object LocalFileStore {
     fun file(relativePath: String): File = File(root(), relativePath).also { it.parentFile?.mkdirs() }
 
     @JvmStatic
-    fun read(relativePath: String): String? = file(relativePath).takeIf(File::isFile)?.readText(StandardCharsets.UTF_8)
+    fun read(relativePath: String): String? {
+        val path = file(relativePath).toPath()
+        if (Files.notExists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return null
+        if (!Files.isRegularFile(path)) throw java.io.IOException("Save record is not a regular file: $relativePath")
+        return Files.readString(path, StandardCharsets.UTF_8)
+    }
 
     @JvmStatic
     @Synchronized

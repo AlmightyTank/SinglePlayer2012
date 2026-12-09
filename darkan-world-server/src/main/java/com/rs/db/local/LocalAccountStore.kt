@@ -2,6 +2,7 @@ package com.rs.db.local
 
 import com.google.gson.Gson
 import com.rs.Settings
+import com.rs.OfflineStartup
 import com.rs.lib.game.Rights
 import com.rs.lib.model.Account
 import com.rs.lib.util.Utils
@@ -20,7 +21,7 @@ object LocalAccountStore {
     @Synchronized
     fun authenticate(rawUsername: String?, password: String?): Account? {
         val username = Utils.formatPlayerNameForProtocol(rawUsername ?: "")
-        if (!username.matches(Regex("[a-z0-9_]{1,12}"))) return null
+        if (!OfflineStartup.validAccountName(username)) return null
 
         val path = "accounts/$username.json"
         // Single-player saves are selected solely by username. Keep a small account
@@ -36,6 +37,7 @@ object LocalAccountStore {
     @JvmStatic
     fun find(username: String?): Account? {
         val normalized = Utils.formatPlayerNameForProtocol(username ?: "")
+        if (!OfflineStartup.validAccountName(normalized)) return null
         if (LocalFileStore.read("accounts/$normalized.json") == null) return null
         return Account(normalized).also {
             it.rights = if (normalized == "root" || Settings.isOwner(normalized)) Rights.OWNER else Rights.PLAYER

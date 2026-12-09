@@ -129,7 +129,11 @@ public class PlayerManager extends DBItemManager {
 			return loggedIn;
 		if (Settings.getConfig().isSinglePlayer()) {
 			String json = LocalFileStore.read("players/" + username + ".json");
-			return json == null ? null : JsonFileManager.fromJSONString(json, Player.class);
+			if (json == null) return null;
+			Player decoded = JsonFileManager.fromJSONString(json, Player.class);
+			if (decoded == null || !username.equals(decoded.getUsername()))
+				throw new IOException("Invalid local character identity: " + username);
+			return decoded;
 		}
 		Document accDoc = getDocs().find(eq("username", username)).first();
 		if (accDoc == null)

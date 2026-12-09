@@ -5,6 +5,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.rs.OfflineStartup
+import com.rs.Settings
 import com.rs.db.local.LocalFileStore
 import com.rs.game.model.entity.player.Player
 import com.rs.game.tasks.WorldTasks
@@ -39,6 +41,19 @@ object SimulatedPlayerOllama {
 
     private val gson = Gson()
     private val client = OkHttpClient.Builder().connectTimeout(2, java.util.concurrent.TimeUnit.SECONDS).build()
+    private val localClient by lazy {
+        client.newBuilder().proxy(java.net.Proxy.NO_PROXY)
+            .followRedirects(false).followSslRedirects(false)
+            .dns { host ->
+                when {
+                    host.equals("localhost", true) || host == "127.0.0.1" -> listOf(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+                    host == "::1" -> listOf(java.net.InetAddress.getByAddress(ByteArray(16).also { it[15] = 1 }))
+                    else -> throw java.net.UnknownHostException("Non-local Ollama host")
+                }
+            }.build()
+    }
+    private fun endpointAllowed(url: String) = !Settings.getConfig().isSinglePlayer() || OfflineStartup.localOllamaEndpoint(url)
+    private fun requestClient() = if (Settings.getConfig().isSinglePlayer()) localClient else client
     private val histories = ConcurrentHashMap<String, ArrayDeque<Turn>>()
     private val queues = ConcurrentHashMap<String, ConcurrentLinkedQueue<PendingReply>>()
     private val activeConversations = ConcurrentHashMap.newKeySet<String>()
@@ -170,8 +185,10 @@ object SimulatedPlayerOllama {
             return
         }
         player.sendMessage("Bot conversations use only Ollama with ${activeModel()}. Bots stay silent if Ollama is unavailable.")
-        if (isLocalEndpoint(settings.baseUrl))
+        if (if (Settings.getConfig().isSinglePlayer()) OfflineStartup.localOllamaEndpoint(settings.baseUrl) else isLocalEndpoint(settings.baseUrl))
             player.sendMessage("<col=80ff80>Privacy:</col> Ollama conversations and memory stay on this computer. Use ::ollamaforget to erase saved chat memory.")
+        else if (Settings.getConfig().isSinglePlayer())
+            player.sendMessage("<col=ffcc00>Remote Ollama endpoints are disabled in single-player mode.</col>")
         else
             player.sendMessage("<col=ffcc00>Privacy:</col> Bot messages are sent to the configured remote Ollama endpoint.")
         probe { result -> if (!player.hasFinished()) player.sendMessage(result) }
@@ -191,6 +208,10 @@ object SimulatedPlayerOllama {
     private fun execute(key: String, pending: PendingReply) {
         val settings = SimulatedPlayerPopulationManager.ollamaSettings
         if (!settings.enabled || System.currentTimeMillis() < unavailableUntil.get()) {
+            finish(key, pending, null)
+            return
+        }
+        if (!endpointAllowed(settings.baseUrl)) {
             finish(key, pending, null)
             return
         }
@@ -221,7 +242,7 @@ object SimulatedPlayerOllama {
             finish(key, pending, null)
             return
         }
-        client.newCall(request).enqueue(object : okhttp3.Callback {
+        requestClient().newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
                 markUnavailable(error, 0)
                 finish(key, pending, null)
@@ -296,6 +317,10 @@ object SimulatedPlayerOllama {
     private fun probe(deliver: (String) -> Unit) {
         val settings = SimulatedPlayerPopulationManager.ollamaSettings
         if (!settings.enabled) return
+        if (!endpointAllowed(settings.baseUrl)) {
+            deliver("Ollama connection check: remote endpoint disabled in single-player mode.")
+            return
+        }
         val model = activeModel()
         val request = try {
             Request.Builder()
@@ -305,7 +330,7 @@ object SimulatedPlayerOllama {
             deliver("Ollama connection check: invalid endpoint; bots will remain silent.")
             return
         }
-        client.newCall(request).enqueue(object : okhttp3.Callback {
+        requestClient().newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
                 WorldTasks.delay(0) { deliver("<col=ffcc00>Ollama connection check: offline; bots will remain silent.</col>") }
             }
