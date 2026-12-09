@@ -44,13 +44,13 @@ object SimulatedPlayerOllama {
     private val localClient by lazy {
         client.newBuilder().proxy(java.net.Proxy.NO_PROXY)
             .followRedirects(false).followSslRedirects(false)
-            .dns { host ->
-                when {
-                    host.equals("localhost", true) || host == "127.0.0.1" -> listOf(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
-                    host == "::1" -> listOf(java.net.InetAddress.getByAddress(ByteArray(16).also { it[15] = 1 }))
+            .dns(object : okhttp3.Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> = when {
+                    hostname.equals("localhost", true) || hostname == "127.0.0.1" -> listOf(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+                    hostname == "::1" -> listOf(java.net.InetAddress.getByAddress(ByteArray(16).also { it[15] = 1 }))
                     else -> throw java.net.UnknownHostException("Non-local Ollama host")
                 }
-            }.build()
+            }).build()
     }
     private fun endpointAllowed(url: String) = !Settings.getConfig().isSinglePlayer() || OfflineStartup.localOllamaEndpoint(url)
     private fun requestClient() = if (Settings.getConfig().isSinglePlayer()) localClient else client
