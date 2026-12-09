@@ -35,6 +35,7 @@ public final class NetworkChecks {
         }
     }
     public static void main(String[] args) throws Exception {
+        com.rs.lib.file.JsonFileManager.setGSON(new com.google.gson.GsonBuilder().create());
         System.setProperty("darkan.singlePlayer", "true");
         Path root = Files.createTempDirectory("sp2012-network-");
         System.setProperty("darkan.save.path", root.toString());
