@@ -115,6 +115,7 @@ public class PlayerManager extends DBItemManager {
 			getDocs().findOneAndReplace(eq("username", account.getUsername()), Document.parse(JsonFileManager.toJson(account)), new FindOneAndReplaceOptions().upsert(true));
 		} catch(Throwable e) {
 			Logger.handle(PlayerManager.class, "saveSync", "Error saving player: " + account.getUsername(), e);
+			if (Settings.getConfig().isSinglePlayer()) throw new IllegalStateException("Local character save failed", e);
 		}
 	}
 

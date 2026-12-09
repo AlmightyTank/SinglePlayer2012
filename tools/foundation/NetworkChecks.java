@@ -81,6 +81,12 @@ public final class NetworkChecks {
                 System.out.println("PASS: bound=" + bound + "; local decoder transfer; client port; occupied port; refused " + checked + " non-loopback interface addresses");
             }
             refused(InetAddress.getByAddress(new byte[]{127,0,0,1}), port);
+            com.rs.engine.thread.AsyncTaskExecutor.initExecutors();
+            com.rs.engine.thread.AsyncTaskExecutor.schedule(() -> { throw new AssertionError("Delayed task ran during shutdown"); }, 100000);
+            com.rs.engine.thread.WorldThread.quiesceForShutdown();
+            com.rs.engine.thread.AsyncTaskExecutor.quiesceForShutdown();
+            check(com.rs.engine.thread.AsyncTaskExecutor.getWorldThreadExecutor().isTerminated(), "world executor did not terminate");
+            System.out.println("PASS: delayed background work cancelled; executors terminated");
             System.out.println("PASS: listener closed; malformed JSON rejected/preserved; traversal denied; existing fixture preserved");
         } finally {
             try (var walk = Files.walk(root)) {

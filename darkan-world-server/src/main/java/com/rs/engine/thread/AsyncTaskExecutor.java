@@ -48,8 +48,12 @@ public final class AsyncTaskExecutor {
 
 	public static void initExecutors() {
 		Logger.info(AsyncTaskExecutor.class, "startThreads", "Initializing world threads...");
-		WORLD_THREAD_EXECUTOR = Executors.newSingleThreadScheduledExecutor(new WorldThreadFactory());
-		ASYNC_VTHREAD_EXECUTOR = Executors.newScheduledThreadPool(16, ASYNC_THREAD_FACTORY);
+		ScheduledThreadPoolExecutor worldExecutor = new ScheduledThreadPoolExecutor(1, new WorldThreadFactory());
+		worldExecutor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+		WORLD_THREAD_EXECUTOR = worldExecutor;
+		ScheduledThreadPoolExecutor backgroundExecutor = new ScheduledThreadPoolExecutor(16, ASYNC_THREAD_FACTORY);
+		backgroundExecutor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+		ASYNC_VTHREAD_EXECUTOR = backgroundExecutor;
 	}
 
 	public static void execute(Runnable command) {
@@ -123,6 +127,20 @@ public final class AsyncTaskExecutor {
 	public static void shutdown() {
 		ASYNC_VTHREAD_EXECUTOR.shutdown();
 		SHUTDOWN = true;
+	}
+
+	public static void quiesceForShutdown() throws InterruptedException {
+		SHUTDOWN = true;
+		if (ASYNC_VTHREAD_EXECUTOR != null) {
+			ASYNC_VTHREAD_EXECUTOR.shutdown();
+			if (!ASYNC_VTHREAD_EXECUTOR.awaitTermination(10, TimeUnit.SECONDS))
+				throw new IllegalStateException("Background work did not stop; final save was not attempted concurrently.");
+		}
+		if (WORLD_THREAD_EXECUTOR != null) {
+			WORLD_THREAD_EXECUTOR.shutdown();
+			if (!WORLD_THREAD_EXECUTOR.awaitTermination(10, TimeUnit.SECONDS))
+				throw new IllegalStateException("World work did not stop; final save was not attempted concurrently.");
+		}
 	}
 
 	public static ScheduledExecutorService getWorldThreadExecutor() {

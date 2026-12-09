@@ -228,13 +228,16 @@ public class GEManager extends DBItemManager {
 
 	private List<Offer> loadLocalOffers() {
 		String json = LocalFileStore.read("ge/offers.json");
-		if (json == null || json.trim().isEmpty()) return new ArrayList<>();
+		if (json == null) return new ArrayList<>();
+		if (json.trim().isEmpty()) throw new IllegalStateException("Empty local Grand Exchange save; original preserved");
 		try {
 			List<Offer> offers = JsonFileManager.getGson().fromJson(json, new TypeToken<List<Offer>>() { }.getType());
-			return offers == null ? new ArrayList<>() : new ArrayList<>(offers);
+			if (offers == null || offers.stream().anyMatch(java.util.Objects::isNull))
+				throw new IllegalStateException("Invalid local Grand Exchange save");
+			return new ArrayList<>(offers);
 		} catch (Throwable error) {
 			Logger.handle(GEManager.class, "loadLocalOffers", "Unable to read the local Grand Exchange", error);
-			return new ArrayList<>();
+			throw new IllegalStateException("Local Grand Exchange save could not be loaded; original preserved", error);
 		}
 	}
 

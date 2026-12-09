@@ -24,7 +24,7 @@ object SinglePlayerLauncher {
             waitForWorld(Settings.getConfig().worldInfo.port())
             Runtime.getRuntime().addShutdownHook(Thread({
                 try {
-                    Launcher.saveFilesSync()
+                    Launcher.finishSinglePlayer()
                 } catch (error: Throwable) {
                     System.err.println("Final save failed; preserve existing saves and inspect the log.")
                     error.printStackTrace()

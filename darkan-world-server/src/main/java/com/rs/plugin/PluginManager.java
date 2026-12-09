@@ -128,6 +128,7 @@ public class PluginManager {
 			try {
 				m.invoke(null);
 			} catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
+				if (com.rs.Settings.getConfig().isSinglePlayer()) throw new IllegalStateException("Startup hook failed: " + m.getDeclaringClass().getName() + "." + m.getName(), e);
 				System.err.println("Error executing startup hook: " + m.getDeclaringClass().getName() + "." + m.getName());
 				e.printStackTrace();
 			}

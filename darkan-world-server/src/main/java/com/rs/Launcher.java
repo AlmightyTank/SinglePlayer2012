@@ -211,7 +211,19 @@ public final class Launcher {
 		System.gc(); System.gc();
 	}
 
+	public static synchronized void finishSinglePlayer() throws InterruptedException {
+		if (localServer != null) localServer.close();
+		WorldThread.quiesceForShutdown();
+		AsyncTaskExecutor.quiesceForShutdown();
+		saveFilesSync();
+	}
+
 	public static void shutdown() {
+		if (Settings.getConfig().isSinglePlayer()) {
+			// The shutdown hook must acquire the tick lock after this world callback returns.
+			new Thread(() -> System.exit(0), "single-player-exit").start();
+			return;
+		}
 		try {
 			closeServices();
 		} finally {
