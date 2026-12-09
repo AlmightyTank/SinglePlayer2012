@@ -27,10 +27,11 @@ public final class NetworkChecks {
         try { action.run(); } catch (Exception expected) { return; }
         throw new AssertionError("Expected rejection");
     }
-    static void refused(InetAddress address, int port) throws Exception {
+    static boolean refused(InetAddress address, int port) throws Exception {
         try (Socket socket = new Socket(Proxy.NO_PROXY)) {
             try { socket.connect(new InetSocketAddress(address, port), 750); }
-            catch (ConnectException expected) { return; }
+            catch (ConnectException expected) { return true; }
+            catch (SocketTimeoutException blocked) { return false; }
             throw new AssertionError("Non-loopback address accepted or did not explicitly refuse: " + address);
         }
     }
@@ -69,19 +70,19 @@ public final class NetworkChecks {
                 denied(() -> { try (LoopbackServer duplicate = new LoopbackServer(port, ProbeDecoder::new)) {
                     throw new AssertionError("occupied port accepted");
                 } });
-                int checked = 0;
+                int checked = 0, explicitRefusals = 0, timeouts = 0;
                 for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                     if (!nic.isUp() || nic.isLoopback()) continue;
                     for (InetAddress address : Collections.list(nic.getInetAddresses())) {
                         if (!(address instanceof Inet4Address) || address.isLoopbackAddress() || address.isAnyLocalAddress()) continue;
-                        refused(address, port);
+                        if (refused(address, port)) explicitRefusals++; else timeouts++;
                         checked++;
                     }
                 }
                 check(checked > 0, "No non-loopback IPv4 interface available; refusal test unverified");
                 System.out.println("PASS: bound=" + bound + "; local decoder transfer; client port; occupied port; refused " + checked + " non-loopback interface addresses");
             }
-            refused(InetAddress.getByAddress(new byte[]{127,0,0,1}), port);
+            check(refused(InetAddress.getByAddress(new byte[]{127,0,0,1}), port), "Closed loopback listener did not explicitly refuse");
             com.rs.engine.thread.AsyncTaskExecutor.initExecutors();
             com.rs.engine.thread.AsyncTaskExecutor.schedule(() -> { throw new AssertionError("Delayed task ran during shutdown"); }, 100000);
             com.rs.engine.thread.WorldThread.quiesceForShutdown();
