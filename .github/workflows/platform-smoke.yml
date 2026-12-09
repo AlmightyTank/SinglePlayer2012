@@ -55,6 +55,12 @@ jobs:
         run: gradle --offline --no-daemon -p darkan-client clean shadowJar
       - name: Inspect pinned core listener API (diagnostic)
         run: javap -c -p -classpath darkan-world-server/build/libs/world-server-2.0.12-all.jar com.rs.lib.net.ServerChannelHandler
+      - name: Verify production loopback transport and isolated saves
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          java -cp "darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar" tools/foundation/NetworkChecks.java
       - name: Create smoke-test cache marker
         shell: bash
         run: |

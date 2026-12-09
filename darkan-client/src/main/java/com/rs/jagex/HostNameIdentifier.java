@@ -56,6 +56,6 @@ public class HostNameIdentifier implements Runnable {
 
 	@Override
 	public void run() {
-		host = address.getHostName();
+		host = Boolean.getBoolean("darkan.singlePlayer") ? address.getHostAddress() : address.getHostName();
 	}
 }

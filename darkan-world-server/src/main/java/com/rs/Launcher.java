@@ -56,6 +56,8 @@ import java.util.logging.Level;
 
 public final class Launcher {
 
+	private static com.rs.net.LoopbackServer localServer;
+
     public static void main(String[] args) throws Exception {
 		Logger.setupFormat();
 		Logger.setLevel(Level.FINE); //FINER for traces
@@ -79,6 +81,8 @@ public final class Launcher {
 					Path.of(Settings.getConfig().getCachePath()), Path.of(Settings.getConfig().getSavePath()), Path.of(Settings.getDataPath()));
 		}
 
+		if (Settings.getConfig().isSinglePlayer()) com.rs.db.local.LocalFileStore.validateJsonRecords();
+
 		long currentTime = System.currentTimeMillis();
 
 		Cache.init(Settings.getConfig().getCachePath());
@@ -99,7 +103,10 @@ public final class Launcher {
 		PluginManager.executeStartupHooks();
 
 		try {
-			ServerChannelHandler.init(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder.class);
+			if (Settings.getConfig().isSinglePlayer())
+				localServer = new com.rs.net.LoopbackServer(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder::new);
+			else
+				ServerChannelHandler.init(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder.class);
 		} catch (Throwable e) {
 			Logger.handle(Launcher.class, "main", e);
 			Logger.error(Launcher.class, "main", "Failed to initialize server channel handler. Shutting down...");
@@ -109,7 +116,7 @@ public final class Launcher {
 		WorldThread.init();
 		Logger.info(Launcher.class, "main", "Server launched in " + (System.currentTimeMillis() - currentTime) + " ms...");
 		if (Settings.getConfig().isSinglePlayer())
-			Logger.info(Launcher.class, "main", "Local protocol restricted to loopback; configured port " + Settings.getConfig().getWorldInfo().port());
+			Logger.info(Launcher.class, "main", "Local server bound to " + localServer.localAddress());
 		else
 			Logger.info(Launcher.class, "main", "Server is listening at " + InetAddress.getLocalHost().getHostAddress() + ":" + Settings.getConfig().getWorldInfo().port() + "...");
 		if (!Settings.getConfig().isSinglePlayer()) {
@@ -213,7 +220,9 @@ public final class Launcher {
 	}
 
 	public static void closeServices() {
-		ServerChannelHandler.shutdown();
+		if (Settings.getConfig().isSinglePlayer()) {
+			if (localServer != null) localServer.close();
+		} else ServerChannelHandler.shutdown();
 		AsyncTaskExecutor.shutdown();
 	}
 

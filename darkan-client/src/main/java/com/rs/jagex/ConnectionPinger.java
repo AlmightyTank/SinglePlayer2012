@@ -40,7 +40,7 @@ public class ConnectionPinger implements Runnable {
 		this.ip = ip;
 		address = null;
 		ping = -1L;
-		if (this.ip != null)
+		if (this.ip != null && !Boolean.getBoolean("darkan.singlePlayer"))
 			try {
 				address = InetAddress.getByName(this.ip);
 			} catch (UnknownHostException ignored) {

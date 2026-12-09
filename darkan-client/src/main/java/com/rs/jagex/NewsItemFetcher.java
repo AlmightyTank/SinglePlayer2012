@@ -42,6 +42,7 @@ public class NewsItemFetcher implements Runnable {
 
 	@Override
 	public void run() {
+		if (Boolean.getBoolean("darkan.singlePlayer")) { fetched = true; return; }
 		try {
 			int port = ConnectionInfo.SERVER_ENVIRONMENT == ServerEnvironment.LIVE ? 80 : ConnectionInfo.JS5_CONNECTION_INFO.worldId + 7000;
 			//System.out.println("http://" + Class448.aClass450_5420.host + ":" + port + "/news.ws?game=" + client.CURRENT_GAME.id);

@@ -164,6 +164,7 @@ public class Class434_Sub1 extends Class434 {
 
 	@Override
 	public Socket method7280() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return com.rs.Loader.openLocalSocket();
 		boolean bool_2 = Boolean.parseBoolean(System.getProperty("java.net.useSystemProxies"));
 		if (!bool_2)
 			System.setProperty("java.net.useSystemProxies", "true");
@@ -204,6 +205,7 @@ public class Class434_Sub1 extends Class434 {
 
 	@Override
 	public Socket method7281() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return com.rs.Loader.openLocalSocket();
 		boolean bool_1 = Boolean.parseBoolean(System.getProperty("java.net.useSystemProxies"));
 		if (!bool_1)
 			System.setProperty("java.net.useSystemProxies", "true");
@@ -244,6 +246,7 @@ public class Class434_Sub1 extends Class434 {
 
 	@Override
 	public Socket method7282() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return com.rs.Loader.openLocalSocket();
 		boolean bool_1 = Boolean.parseBoolean(System.getProperty("java.net.useSystemProxies"));
 		if (!bool_1)
 			System.setProperty("java.net.useSystemProxies", "true");
@@ -284,6 +287,7 @@ public class Class434_Sub1 extends Class434 {
 
 	@Override
 	public Socket method7287() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return com.rs.Loader.openLocalSocket();
 		boolean bool_1 = Boolean.parseBoolean(System.getProperty("java.net.useSystemProxies"));
 		if (!bool_1)
 			System.setProperty("java.net.useSystemProxies", "true");

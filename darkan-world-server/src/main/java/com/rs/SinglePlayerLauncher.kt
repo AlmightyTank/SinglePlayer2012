@@ -20,6 +20,7 @@ object SinglePlayerLauncher {
             val client = Class.forName("com.rs.Loader", false, javaClass.classLoader)
             val clientMain = client.getMethod("main", Array<String>::class.java)
             Launcher.main(emptyArray())
+            System.setProperty("darkan.world.port", Settings.getConfig().worldInfo.port().toString())
             waitForWorld(Settings.getConfig().worldInfo.port())
             Runtime.getRuntime().addShutdownHook(Thread({
                 try {
