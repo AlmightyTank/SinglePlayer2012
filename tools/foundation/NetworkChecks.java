@@ -32,7 +32,7 @@ public final class NetworkChecks {
             try { socket.connect(new InetSocketAddress(address, port), 750); }
             catch (ConnectException expected) { return true; }
             catch (SocketTimeoutException blocked) { return false; }
-            throw new AssertionError("Non-loopback address accepted or did not explicitly refuse: " + address);
+            throw new AssertionError("Connection unexpectedly succeeded: " + address);
         }
     }
     public static void main(String[] args) throws Exception {
@@ -80,7 +80,7 @@ public final class NetworkChecks {
                     }
                 }
                 check(checked > 0, "No non-loopback IPv4 interface available; refusal test unverified");
-                System.out.println("PASS: bound=" + bound + "; local decoder transfer; client port; occupied port; refused " + checked + " non-loopback interface addresses");
+                System.out.println("PASS: bound=" + bound + "; local decoder transfer; client port; occupied port; non-loopback addresses=" + checked + ", explicit refusals=" + explicitRefusals + ", timeouts=" + timeouts);
             }
             check(refused(InetAddress.getByAddress(new byte[]{127,0,0,1}), port), "Closed loopback listener did not explicitly refuse");
             com.rs.engine.thread.AsyncTaskExecutor.initExecutors();
