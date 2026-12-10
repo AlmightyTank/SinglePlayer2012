@@ -38,6 +38,8 @@ try {
     Check-Launch (Join-Path $fixture 'world/world-server.jar') (Join-Path $fixture 'runtime/bin/java.exe')
     $output = (& cmd.exe /d /c (Join-Path $fixture 'run.bat') invalid 2>&1) -join "`n"
     if ($LASTEXITCODE -eq 0 -or !$output.Contains('Usage:')) { throw 'Invalid XP rate accepted' }
+    # The rejected native command is expected. Do not leak its exit code to pwsh CI.
+    $global:LASTEXITCODE = 0
     Write-Output 'PASS: Windows source, incomplete release and release layouts; runtime selection; XP argument validation'
 } finally {
     $env:JAVA_HOME = $originalJavaHome
