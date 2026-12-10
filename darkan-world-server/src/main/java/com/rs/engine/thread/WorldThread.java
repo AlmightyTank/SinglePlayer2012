@@ -45,11 +45,14 @@ import java.util.Set;
 public final class WorldThread extends Thread {
 
 	private static final Object SHUTDOWN_LOCK = new Object();
-	private static boolean stopping;
+	private static volatile boolean stopping;
 
 	/** Return only after the current tick has finished; prevent all subsequent ticks. */
 	public static void quiesceForShutdown() {
-		synchronized (SHUTDOWN_LOCK) { stopping = true; }
+		stopping = true;
+		// Publish the request before waiting so the tick loop cannot repeatedly
+		// reacquire the monitor and starve the shutdown hook.
+		synchronized (SHUTDOWN_LOCK) { }
 	}
 
 	public static long START_CYCLE;

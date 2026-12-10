@@ -61,8 +61,10 @@ public final class OfflineStartup {
         if (resolvedSave.startsWith(actualCache) || actualCache.startsWith(resolvedSave))
             throw new IOException("Cache and save directories must not overlap.");
         Files.createDirectories(requestedSave);
-        if (!Files.isDirectory(requestedSave) || !Files.isWritable(requestedSave))
-            throw new IOException("Save directory is not writable: " + requestedSave);
+        if (!Files.isDirectory(requestedSave))
+            throw new IOException("Save path is not a directory: " + requestedSave);
+        // ACL inspection can report false under a Windows restricted token even
+        // when creating files is permitted. Verify the operation saves require.
         Path probe = Files.createTempFile(requestedSave, ".startup-", ".probe");
         Files.delete(probe);
     }

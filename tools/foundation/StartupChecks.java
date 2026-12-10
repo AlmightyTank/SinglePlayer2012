@@ -25,7 +25,8 @@ public final class StartupChecks {
         for (String invalid : new String[]{"","../root","a/b","a\\b","UPPER","a123456789012"}) check(!OfflineStartup.validAccountName(invalid));
         for (String valid : new String[]{"http://localhost:11434","http://127.0.0.1:11434","http://[::1]:11434"}) check(OfflineStartup.localOllamaEndpoint(valid));
         for (String invalid : new String[]{"http://127.example.com","http://localhost.example.com","http://user@localhost","http://localhost:0","http://localhost:99999","https://example.com","file:///localhost","http://localhost?q=x"}) check(!OfflineStartup.localOllamaEndpoint(invalid));
-        Path root = Files.createTempDirectory("sp2012-startup-");
+        Path root = args.length == 0 ? Files.createTempDirectory("sp2012-startup-")
+                : Files.createTempDirectory(Path.of(args[0]), "sp2012-startup-");
         try {
             Path cache = Files.createDirectory(root.resolve("cache")), data = Files.createDirectory(root.resolve("data"));
             Path saves = root.resolve("saves");
