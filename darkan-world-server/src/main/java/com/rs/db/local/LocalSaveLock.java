@@ -8,25 +8,36 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Holds exclusive ownership of a local world's save directory until shutdown. */
 public final class LocalSaveLock implements AutoCloseable {
+    private static final Map<Path, LocalSaveLock> OWNERS = new HashMap<>();
+    private final Path path;
     private final FileChannel channel;
     private final FileLock lock;
 
-    private LocalSaveLock(FileChannel channel, FileLock lock) {
+    private LocalSaveLock(Path path, FileChannel channel, FileLock lock) {
+        this.path = path;
         this.channel = channel;
         this.lock = lock;
     }
 
-    public static LocalSaveLock acquire(Path directory) throws IOException {
+    public static synchronized LocalSaveLock acquire(Path directory) throws IOException {
         Path lockPath = directory.toRealPath().resolve(".world.lock");
+        // On POSIX systems, closing any descriptor for a file can release this
+        // process's locks on it. Reject duplicates before opening another channel.
+        if (OWNERS.containsKey(lockPath))
+            throw new IOException("This save directory is already open in this process: " + directory);
         FileChannel channel = FileChannel.open(lockPath, StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
         try {
             FileLock lock = channel.tryLock();
             if (lock == null) throw new IOException("This save directory is already open in another game: " + directory);
-            return new LocalSaveLock(channel, lock);
+            LocalSaveLock owner = new LocalSaveLock(lockPath, channel, lock);
+            OWNERS.put(lockPath, owner);
+            return owner;
         } catch (IOException | RuntimeException | Error error) {
             channel.close();
             if (error instanceof OverlappingFileLockException)
@@ -37,10 +48,16 @@ public final class LocalSaveLock implements AutoCloseable {
 
     @Override
     public void close() throws IOException {
-        try {
-            if (lock.isValid()) lock.release();
-        } finally {
-            channel.close();
+        synchronized (LocalSaveLock.class) {
+            try {
+                try {
+                    if (lock.isValid()) lock.release();
+                } finally {
+                    channel.close();
+                }
+            } finally {
+                OWNERS.remove(path, this);
+            }
         }
     }
 }
