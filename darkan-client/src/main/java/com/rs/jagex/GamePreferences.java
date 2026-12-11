@@ -108,6 +108,10 @@ public class GamePreferences extends Node {
 				screenSize = new ScreenSizePreference(rsbytebuffer_1.readUnsignedByte(), this);
 				aPreference_Sub9_8218 = new ScreenSizePreference(screenSize.getValue(), this);
 				customCursors = new CustomCursorsPreference(this);
+				// Fork version-27 files include a cursor byte before the final
+				// eleven settings. Older layouts omit it.
+				if (i_3 >= 27 && rsbytebuffer_1.buffer.length - rsbytebuffer_1.index >= 12)
+					customCursors.setValue(rsbytebuffer_1.readUnsignedByte());
 				graphics = new GraphicsPreference(rsbytebuffer_1.readUnsignedByte(), this);
 				cpu = new CPUMaxMemoryPreference(rsbytebuffer_1.readUnsignedByte(), this);
 				aPreference_Sub11_8217 = new Preference_Sub11(rsbytebuffer_1.readUnsignedByte(), this);

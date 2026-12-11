@@ -52,11 +52,20 @@ public class Node_Sub17_Sub1 extends ClanSettingDeltaUpdate {
 				} catch (Throwable throwable_14) {
 					System.err.println("Graphics toolkit " + renderType + " failed to start; falling back to safe mode.");
 					throwable_14.printStackTrace();
-					int i_9 = Class393.preferences.currentToolkit.getValue();
-					if (i_9 == 2)
+					if (Renderers.CURRENT_RENDERER != null) {
+						try {
+							Renderers.CURRENT_RENDERER.method8396();
+						} catch (Throwable cleanupFailure) {
+							throwable_14.addSuppressed(cleanupFailure);
+						}
+						Renderers.CURRENT_RENDERER = null;
+					}
+					if (renderType == 2)
 						client.aBool7171 = true;
 					Class393.preferences.setValue(Class393.preferences.currentToolkit, 0);
-					method15402(i_9, loadingText, isFullScreen);
+					Class393.preferences.setValue(Class393.preferences.toolKit, 0);
+					Class190.savePreferences();
+					method15402(0, loadingText, isFullScreen);
 					if (renderer != null)
 						try {
 							renderer.method8396();
