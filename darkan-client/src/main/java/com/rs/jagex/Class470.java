@@ -2,6 +2,8 @@ package com.rs.jagex;
 
 import java.awt.*;
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.Stack;
 
 public class Class470 {
@@ -70,7 +72,8 @@ public class Class470 {
 	}
 
 	int[] method7807() {
-		DisplayMode[] arr_2 = defaultMoniter.getDisplayModes();
+		DisplayMode[] arr_2 = Arrays.stream(defaultMoniter.getDisplayModes())
+				.filter(Objects::nonNull).toArray(DisplayMode[]::new);
 		int[] ints_3 = new int[arr_2.length << 2];
 		for (int i_4 = 0; i_4 < arr_2.length; i_4++) {
 			ints_3[i_4 << 2] = arr_2[i_4].getWidth();
@@ -94,7 +97,7 @@ public class Class470 {
 			DisplayMode[] displayModes = defaultMoniter.getDisplayModes();
 			boolean bool_9 = false;
 			for (DisplayMode displayMode2 : displayModes)
-				if (displayMode2.getWidth() == width && displayMode2.getHeight() == height && displayMode2.getBitDepth() == i_4) {
+				if (displayMode2 != null && displayMode2.getWidth() == width && displayMode2.getHeight() == height && displayMode2.getBitDepth() == i_4) {
 					int i_11 = displayMode2.getRefreshRate();
 					if (!bool_9 || Math.abs(i_11 - refreshRate) < Math.abs(-refreshRate)) {
 						i_51 = i_11;

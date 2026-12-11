@@ -32,7 +32,9 @@ public class WorldPersistentData {
 		else
 			try {
 				ATTRIBUTES = JsonFileManager.loadJsonFile(dataFile, WorldPersistentData.class);
+				if (ATTRIBUTES == null || ATTRIBUTES.counters == null) throw new IOException("World save has no counters");
 			} catch (Exception e) {
+				if (Settings.getConfig().isSinglePlayer()) throw new IllegalStateException("World save could not be loaded; original preserved", e);
 				e.printStackTrace();
 				ATTRIBUTES = new WorldPersistentData();
 			}
@@ -43,8 +45,11 @@ public class WorldPersistentData {
 			File dataFile = dataFile();
 			if (ATTRIBUTES == null)
 				ATTRIBUTES = new WorldPersistentData();
-			JsonFileManager.saveJsonFile(ATTRIBUTES, dataFile);
+			if (Settings.getConfig().isSinglePlayer())
+				LocalFileStore.writeAtomic("world.json", JsonFileManager.toJson(ATTRIBUTES));
+			else JsonFileManager.saveJsonFile(ATTRIBUTES, dataFile);
 		} catch (IOException e) {
+			if (Settings.getConfig().isSinglePlayer()) throw new IllegalStateException("Local world save failed", e);
 			e.printStackTrace();
 		}
 	}

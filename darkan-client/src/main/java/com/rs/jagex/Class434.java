@@ -76,6 +76,7 @@ public abstract class Class434 {
 	public abstract Socket method7287() throws IOException;
 
 	Socket method7291() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return Loader.openLocalSocket();
 		return new Socket(Loader.IP_ADDRESS, Loader.LOBBY_PORT);
 	}
 

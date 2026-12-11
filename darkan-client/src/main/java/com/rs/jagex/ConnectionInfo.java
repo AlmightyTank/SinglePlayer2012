@@ -49,6 +49,7 @@ public class ConnectionInfo {
 	boolean proxied;
 
 	public Socket createSocket() throws IOException {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return Loader.openLocalSocket();
 		int port = Loader.getPort(worldId);
 		if (Loader.DEBUG)
 			System.out.println("Creating socket for world: " + worldId + " at " + host + ":" + port);

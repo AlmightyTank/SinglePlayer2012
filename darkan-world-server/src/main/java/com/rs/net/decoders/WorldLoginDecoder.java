@@ -17,6 +17,7 @@
 package com.rs.net.decoders;
 
 import com.rs.Settings;
+import com.rs.OfflineStartup;
 import com.rs.cache.Cache;
 import com.rs.db.WorldDB;
 import com.rs.db.local.LocalAccountStore;
@@ -42,12 +43,19 @@ import java.util.concurrent.ExecutionException;
 
 public final class WorldLoginDecoder extends Decoder {
 
+	// Admission is held through disconnect; headless entities never use this login path.
+	private static final java.util.concurrent.atomic.AtomicReference<io.netty.channel.Channel> HUMAN = new java.util.concurrent.atomic.AtomicReference<>();
+
 	public WorldLoginDecoder(Session session) {
 		super(session);
 	}
 
 	@Override
 	public int decode(InputStream stream) {
+		if (Settings.getConfig().isSinglePlayer() && !OfflineStartup.isLoopback(session.getChannel().remoteAddress())) {
+			session.getChannel().close();
+			return -1;
+		}
 		session.setDecoder(null);
 		int packetId = stream.readUnsignedByte();
 		long update = World.getTicksTillUpdate();
@@ -162,7 +170,13 @@ public final class WorldLoginDecoder extends Decoder {
 
 		Account a = null;
 		if (Settings.getConfig().isSinglePlayer()) {
-			a = LocalAccountStore.authenticate(username, password);
+			try {
+				a = LocalAccountStore.authenticate(username, password);
+			} catch (Exception e) {
+				Logger.handle(WorldLoginDecoder.class, "decodeWorldLogin", "Local account could not be opened", e);
+				session.sendClientPacket(13);
+				return -1;
+			}
 		} else try {
 			a = LobbyCommunicator.authWorldLogin(username, password);
 		} catch (InterruptedException | ExecutionException | IOException e) {
@@ -195,6 +209,21 @@ public final class WorldLoginDecoder extends Decoder {
 					session.sendClientPacket(4);
 					return;
 				}
+				if (Settings.getConfig().isSinglePlayer()) {
+					if (!session.getChannel().isActive() || !HUMAN.compareAndSet(null, session.getChannel())) {
+						session.sendClientPacket(7);
+						return;
+					}
+					boolean existingHuman = false;
+					for (Player active : World.getPlayers())
+						if (active != null && !active.isHeadless() && !active.hasFinished()) existingHuman = true;
+					if (existingHuman) {
+						HUMAN.compareAndSet(session.getChannel(), null);
+						session.sendClientPacket(7);
+						return;
+					}
+					session.getChannel().closeFuture().addListener(ignored -> HUMAN.compareAndSet(session.getChannel(), null));
+				}
 				player.init(session, account, displayMode, screenWidth, screenHeight, mInformation);
 				session.write(new WorldLoginDetails(Settings.getConfig().isDebug() ? 2 : player.getRights().getCrown(), player.getIndex(), player.getDisplayName(), 0, false, Settings.getConfig().getWorldInfo().members()));
 				session.setIsaac(new IsaacKeyPair(isaacKeys));
@@ -202,6 +231,10 @@ public final class WorldLoginDecoder extends Decoder {
 				session.setEncoder(new WorldEncoder(player, session));
 				player.start();
 			} catch (Throwable e) {
+				if (Settings.getConfig().isSinglePlayer()) {
+					HUMAN.compareAndSet(session.getChannel(), null);
+					session.getChannel().close();
+				}
 				Logger.handle(WorldLoginDecoder.class, "decodeWorldLogin", "Error completing login for " + account.getUsername(), e);
 				e.printStackTrace();
 				session.sendClientPacket(13); // COULD_NOT_COMPLETE_LOGIN

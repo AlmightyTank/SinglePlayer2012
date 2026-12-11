@@ -16,6 +16,8 @@
 //
 package com.rs.net.decoders;
 
+import com.rs.OfflineStartup;
+import com.rs.Settings;
 import com.rs.lib.Constants;
 import com.rs.lib.io.InputStream;
 import com.rs.lib.net.Decoder;
@@ -37,6 +39,11 @@ public final class BaseWorldDecoder extends Decoder {
 
 	@Override
 	public int decode(InputStream stream) {
+		// Defense in depth: no remote login or cache protocol in single-player mode.
+		if (Settings.getConfig().isSinglePlayer() && !OfflineStartup.isLoopback(session.getChannel().remoteAddress())) {
+			session.getChannel().close();
+			return -1;
+		}
 		if (stream.getRemaining() < 1)
 			return 0;
 		int packetId = stream.readUnsignedByte();

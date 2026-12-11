@@ -2752,6 +2752,7 @@ public class Player extends Entity {
 	}
 
 	public String getLastHostname() {
+		if (Settings.getConfig().isSinglePlayer()) return getLastIP();
 		InetAddress addr;
 		try {
 			addr = InetAddress.getByName(getLastIP());

@@ -38,9 +38,17 @@ jobs:
           cache-disabled: true
       - name: Cache-free regression and repository checks
         run: java tools/foundation/FoundationChecks.java --repo .
+      - name: Compile startup policy fixtures
+        run: javac -d build/foundation darkan-world-server/src/main/java/com/rs/OfflineStartup.java tools/foundation/StartupChecks.java
+      - name: Run startup policy fixtures
+        run: java -cp build/foundation StartupChecks .
       - name: Check Unix launcher syntax
         if: runner.os != 'Windows'
         run: sh -n run.sh && sh -n build-offline.sh
+      - name: Check Windows launcher layouts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/foundation/LauncherChecks.ps1
       - name: Build world server
         run: gradle --no-daemon -p darkan-world-server shadowJar
       - name: Build client
@@ -49,6 +57,14 @@ jobs:
         run: gradle --offline --no-daemon -p darkan-world-server clean shadowJar
       - name: Rebuild client offline
         run: gradle --offline --no-daemon -p darkan-client clean shadowJar
+      - name: Inspect pinned core listener API (diagnostic)
+        run: javap -c -p -classpath darkan-world-server/build/libs/world-server-2.0.12-all.jar com.rs.lib.net.ServerChannelHandler
+      - name: Verify production loopback transport and isolated saves
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          java -cp "darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar" tools/foundation/NetworkChecks.java
       - name: Create smoke-test cache marker
         shell: bash
         run: |

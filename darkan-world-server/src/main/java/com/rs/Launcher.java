@@ -50,10 +50,13 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
+import java.nio.file.Path;
 import java.util.Date;
 import java.util.logging.Level;
 
 public final class Launcher {
+
+	private static com.rs.net.LoopbackServer localServer;
 
     public static void main(String[] args) throws Exception {
 		Logger.setupFormat();
@@ -71,6 +74,14 @@ public final class Launcher {
 		Settings.loadConfig();
 		if (!Settings.getConfig().isDebug())
 			Logger.setLevel(Level.WARNING);
+
+		if (Settings.getConfig().isSinglePlayer()) {
+			if (Runtime.version().feature() < 24) throw new IOException("Java 24 or newer is required.");
+			OfflineStartup.validate(Settings.getConfig().getWorldInfo().port(), System.getProperty("darkan.xpRate"),
+					Path.of(Settings.getConfig().getCachePath()), Path.of(Settings.getConfig().getSavePath()), Path.of(Settings.getDataPath()));
+		}
+
+		if (Settings.getConfig().isSinglePlayer()) com.rs.db.local.LocalFileStore.validateJsonRecords();
 
 		long currentTime = System.currentTimeMillis();
 
@@ -92,7 +103,10 @@ public final class Launcher {
 		PluginManager.executeStartupHooks();
 
 		try {
-			ServerChannelHandler.init(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder.class);
+			if (Settings.getConfig().isSinglePlayer())
+				localServer = new com.rs.net.LoopbackServer(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder::new);
+			else
+				ServerChannelHandler.init(Settings.getConfig().getWorldInfo().port(), BaseWorldDecoder.class);
 		} catch (Throwable e) {
 			Logger.handle(Launcher.class, "main", e);
 			Logger.error(Launcher.class, "main", "Failed to initialize server channel handler. Shutting down...");
@@ -101,7 +115,10 @@ public final class Launcher {
 		}
 		WorldThread.init();
 		Logger.info(Launcher.class, "main", "Server launched in " + (System.currentTimeMillis() - currentTime) + " ms...");
-		Logger.info(Launcher.class, "main", "Server is listening at " + InetAddress.getLocalHost().getHostAddress() + ":" + Settings.getConfig().getWorldInfo().port() + "...");
+		if (Settings.getConfig().isSinglePlayer())
+			Logger.info(Launcher.class, "main", "Local server bound to " + localServer.localAddress());
+		else
+			Logger.info(Launcher.class, "main", "Server is listening at " + InetAddress.getLocalHost().getHostAddress() + ":" + Settings.getConfig().getWorldInfo().port() + "...");
 		if (!Settings.getConfig().isSinglePlayer()) {
 			Logger.info(Launcher.class, "main", "Player will be directed to "+Settings.getConfig().getWorldInfo()+"...");
 			Logger.info(Launcher.class, "main", "Registering world with lobby server...");
@@ -194,7 +211,19 @@ public final class Launcher {
 		System.gc(); System.gc();
 	}
 
+	public static synchronized void finishSinglePlayer() throws InterruptedException {
+		if (localServer != null) localServer.close();
+		WorldThread.quiesceForShutdown();
+		AsyncTaskExecutor.quiesceForShutdown();
+		saveFilesSync();
+	}
+
 	public static void shutdown() {
+		if (Settings.getConfig().isSinglePlayer()) {
+			// The shutdown hook must acquire the tick lock after this world callback returns.
+			new Thread(() -> System.exit(0), "single-player-exit").start();
+			return;
+		}
 		try {
 			closeServices();
 		} finally {
@@ -203,7 +232,9 @@ public final class Launcher {
 	}
 
 	public static void closeServices() {
-		ServerChannelHandler.shutdown();
+		if (Settings.getConfig().isSinglePlayer()) {
+			if (localServer != null) localServer.close();
+		} else ServerChannelHandler.shutdown();
 		AsyncTaskExecutor.shutdown();
 	}
 

@@ -4,6 +4,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.io.File
 import com.rs.game.content.world.npcs.simulatedPlayerAccount
+import kotlin.system.exitProcess
 
 /** Starts the local world and matching client in one JVM. */
 object SinglePlayerLauncher {
@@ -14,19 +15,28 @@ object SinglePlayerLauncher {
             return
         }
         System.setProperty("darkan.singlePlayer", "true")
-        Launcher.main(emptyArray())
-        waitForWorld(Settings.getConfig().worldInfo.port())
-        Runtime.getRuntime().addShutdownHook(Thread({
-            try {
-                Launcher.saveFilesSync()
-            } catch (_: Throwable) {
-                // The 30-second autosave remains the fallback if shutdown is abrupt.
-            }
-        }, "single-player-final-save"))
-
-        val client = Class.forName("com.rs.Loader")
-        val clientMain = client.getMethod("main", Array<String>::class.java)
-        clientMain.invoke(null, arrayOf("127.0.0.1"))
+        try {
+            // Resolve the client before starting server executors.
+            val client = Class.forName("com.rs.Loader", false, javaClass.classLoader)
+            val clientMain = client.getMethod("main", Array<String>::class.java)
+            Launcher.main(emptyArray())
+            System.setProperty("darkan.world.port", Settings.getConfig().worldInfo.port().toString())
+            waitForWorld(Settings.getConfig().worldInfo.port())
+            Runtime.getRuntime().addShutdownHook(Thread({
+                try {
+                    Launcher.finishSinglePlayer()
+                } catch (error: Throwable) {
+                    System.err.println("Final save failed; preserve existing saves and inspect the log.")
+                    error.printStackTrace()
+                }
+            }, "single-player-final-save"))
+            clientMain.invoke(null, arrayOf("127.0.0.1"))
+        } catch (error: Throwable) {
+            System.err.println("Single-player startup failed: ${error.message ?: error.javaClass.simpleName}")
+            error.printStackTrace()
+            // Do not leave server worker threads running after a failed startup.
+            exitProcess(1)
+        }
     }
 
     private fun smokeTest() {

@@ -12,6 +12,7 @@ import java.util.Queue;
 public class PingRequester implements Runnable {
 
 	public static void method8736(String string_0, boolean bool_1, String string_3, boolean bool_4) {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return;
 		if (bool_1) {
 			if (!bool_4 && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Action.BROWSE))
 				try {
@@ -45,6 +46,7 @@ public class PingRequester implements Runnable {
 			throw new IllegalArgumentException("");
 		else {
 			PingRequest class510_3 = new PingRequest(ip);
+			if (Boolean.getBoolean("darkan.singlePlayer")) return class510_3;
 			queueRequest(class510_3);
 			return class510_3;
 		}

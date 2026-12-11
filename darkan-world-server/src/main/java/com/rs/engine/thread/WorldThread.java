@@ -44,6 +44,17 @@ import java.util.Set;
 
 public final class WorldThread extends Thread {
 
+	private static final Object SHUTDOWN_LOCK = new Object();
+	private static volatile boolean stopping;
+
+	/** Return only after the current tick has finished; prevent all subsequent ticks. */
+	public static void quiesceForShutdown() {
+		stopping = true;
+		// Publish the request before waiting so the tick loop cannot repeatedly
+		// reacquire the monitor and starve the shutdown hook.
+		synchronized (SHUTDOWN_LOCK) { }
+	}
+
 	public static long START_CYCLE;
 	public static volatile long WORLD_CYCLE;
 	private static long LOWEST_TICK = 50000;
@@ -84,6 +95,8 @@ public final class WorldThread extends Thread {
 		}
 		Logger.debug(WorldThread.class, "run", "WorldThread initialized...");
 		while(true) {
+			synchronized (SHUTDOWN_LOCK) {
+			if (stopping) return;
 			long startTime = System.currentTimeMillis();
 			TickRecorder.Recording tickRecording = recorder != null ? recorder.newRecording() : null;
 			try {
@@ -292,6 +305,7 @@ public final class WorldThread extends Thread {
 					Thread.sleep(timeToSleep);
 			} catch (InterruptedException e) { }
 			WORLD_CYCLE++;
+			}
 		}
 	}
 }

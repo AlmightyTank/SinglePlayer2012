@@ -45,7 +45,7 @@ public class Loader extends Panel implements ImageObserver, MenuContainer, Seria
 
 	public static int getPort(int worldId) {
 		if (Boolean.getBoolean("darkan.singlePlayer"))
-			return WORLD_PORT;
+			return localWorldPort();
 		WorldDescriptor world = WorldDescriptor.getWorld(worldId);
 		if (world != null && world.port != -1)
 			return world.port;
@@ -53,6 +53,25 @@ public class Loader extends Panel implements ImageObserver, MenuContainer, Seria
 		case LOBBY_WORLD, JS5_SOURCE_WORLD -> LOBBY_PORT;
 		default -> WORLD_PORT;
 		};
+	}
+
+	/** Numeric direct socket: no DNS, proxy selector or SOCKS fallback in local mode. */
+	public static java.net.Socket openLocalSocket() throws java.io.IOException {
+		java.net.Socket socket = new java.net.Socket(java.net.Proxy.NO_PROXY);
+		try {
+			socket.connect(new java.net.InetSocketAddress(java.net.InetAddress.getByAddress(new byte[]{127,0,0,1}), localWorldPort()), 5000);
+			return socket;
+		} catch (java.io.IOException | RuntimeException failure) {
+			socket.close();
+			throw failure;
+		}
+	}
+
+	public static int localWorldPort() {
+		String value = System.getProperty("darkan.world.port", Integer.toString(WORLD_PORT));
+		int port = Integer.parseInt(value);
+		if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid local world port: " + value);
+		return port;
 	}
 
 	public static void loadParams() {
@@ -109,6 +128,10 @@ public class Loader extends Panel implements ImageObserver, MenuContainer, Seria
 			IP_ADDRESS = "127.0.0.1";
 		if (args.length > 1 && args[1] != null)
 			LOBBY_PORT = Integer.valueOf(args[1]);
+		if (Boolean.getBoolean("darkan.singlePlayer")) {
+			IP_ADDRESS = "127.0.0.1";
+			LOBBY_PORT = localWorldPort();
+		}
 		new Loader().doFrame();
 	}
 

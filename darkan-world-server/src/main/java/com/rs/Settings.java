@@ -136,12 +136,16 @@ public final class Settings {
 				SETTINGS = JsonFileManager.loadJsonFile(dataConfigFile, Settings.class);
 			else
 				SETTINGS = new Settings();
+			if (SETTINGS == null) throw new IOException("Configuration must be a JSON object.");
+			if (SETTINGS.isSinglePlayer() && (SETTINGS.xpRate <= 0 || !Double.isFinite(SETTINGS.dropModifier) || SETTINGS.dropModifier < 0))
+				throw new IOException("Invalid configured XP rate or drop modifier; configuration preserved.");
 			for (Field f : SETTINGS.getClass().getDeclaredFields())
 				if (f.get(SETTINGS) == null)
 					f.set(SETTINGS, f.get(DEFAULTS));
-			JsonFileManager.saveJsonFile(SETTINGS, dataConfigFile);
-			if (rootConfigFile.exists())
-				rootConfigFile.delete();
+			if (!SETTINGS.isSinglePlayer()) {
+				JsonFileManager.saveJsonFile(SETTINGS, dataConfigFile);
+				if (rootConfigFile.exists()) rootConfigFile.delete();
+			}
 		} catch (JsonIOException | IOException | IllegalArgumentException | IllegalAccessException e1) {
 			e1.printStackTrace();
 			System.exit(5);
@@ -310,7 +314,7 @@ public final class Settings {
 	}
 	
 	public String getStaffWebhookUrl() {
-		return staffWebhookUrl;
+		return isSinglePlayer() ? null : staffWebhookUrl;
 	}
 
     public void setJFR(boolean b) {

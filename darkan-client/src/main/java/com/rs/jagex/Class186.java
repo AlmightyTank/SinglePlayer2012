@@ -6,6 +6,7 @@ public class Class186 {
 	static int anInt2349;
 
 	public static boolean method3082(String string_0, int i_1, String string_2) {
+		if (Boolean.getBoolean("darkan.singlePlayer")) return false;
 		boolean bool_4;
 		if (i_1 == 0)
 			try {

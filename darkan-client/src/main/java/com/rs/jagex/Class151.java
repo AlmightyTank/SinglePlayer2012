@@ -100,7 +100,7 @@ public class Class151 {
 			}
 			CS2Executor.printError(str_3);
 			str_3 = Class475.method7926(str_3);
-			if (RuntimeException_Sub3.LOADER != null) {
+			if (RuntimeException_Sub3.LOADER != null && !Boolean.getBoolean("darkan.singlePlayer")) {
 				String str_4 = "Unknown";
 				String str_5 = "1.1";
 				try {
