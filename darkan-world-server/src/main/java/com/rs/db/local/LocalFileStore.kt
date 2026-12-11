@@ -78,6 +78,7 @@ object LocalFileStore {
         val temporary = Files.createTempFile(target.parent, ".save-", ".tmp")
         try {
             Files.newBufferedWriter(temporary, StandardCharsets.UTF_8).use { it.write(contents) }
+            if (relativePath.endsWith(".json", true)) validateJson(temporary)
             try {
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (_: AtomicMoveNotSupportedException) {

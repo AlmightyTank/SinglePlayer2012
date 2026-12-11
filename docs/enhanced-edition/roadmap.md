@@ -44,8 +44,8 @@ Linear ordering is the default. Native action contracts precede automation, pers
 
 For every PR: verify previous merged slice and main SHA; check open/closed PRs and branches for duplicates; scope and requirement IDs; source changes and migrations; automated tests and local validation where available; record failures/unrun tests and blockers; request review. Merge only after applicable checks and owner approval. No automatic release/deployment. Existing upstream workflows preserved; any new CI policy proposed separately in v0.0F. No paid services. Build artifacts not uploaded by planning slices.
 
-## Next slice
-v0.0F — Build, Testing & Repository Foundation: verify v0.0E merge, preserve Java 24/Gradle pins, establish repeatable offline build validation, headless test harness, documentation/PR checks, fixture categories and authorized-cache runtime acceptance instructions. No gameplay implementation, asset uploads, dependency upgrades or paid services.
+## Current slice
+v0.1A was accepted by the owner and merged in PR #6 at `05937374ac4d0682f86b18ef65e09ca4f277b6de`. v0.1B covers [save, HD and platform regression](v0.1B-save-graphics-regression.md). The next slice after acceptance of v0.1B is v0.1C: runtime native content registration, cache-backed inventory and defect triage. Preserve Java 24/Gradle pins and the authorized-cache boundary. No new gameplay content, asset uploads or dependency upgrades.
 
 ## Post-v1.0 optional expansion (not approved work)
 Possible future original content, original assets, new challenges, collection log, dynamic events, new equipment and content creation tools may be proposed after v1.0 hands-on play. A separate specification and explicit approval are required; no release date or quantities committed.

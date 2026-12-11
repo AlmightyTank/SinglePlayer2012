@@ -49,6 +49,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tools/foundation/LauncherChecks.ps1
+      - name: Check Unix launcher layouts
+        if: runner.os != 'Windows'
+        run: sh tools/foundation/launcher-checks.sh
       - name: Build world server
         run: gradle --no-daemon -p darkan-world-server shadowJar
       - name: Build client
@@ -65,6 +68,20 @@ jobs:
           sep=":"
           if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
           java -cp "darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar" tools/foundation/NetworkChecks.java
+      - name: Verify save replacement and world ownership
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          java -Dsave.check.source=tools/foundation/SaveChecks.java -cp "darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar" tools/foundation/SaveChecks.java
+      - name: Verify graphics preferences without native libraries
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          cp="darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar"
+          javac -cp "$cp" -d build/foundation tools/foundation/com/rs/jagex/GraphicsChecks.java
+          java -cp "build/foundation${sep}${cp}" com.rs.jagex.GraphicsChecks --preferences
       - name: Create smoke-test cache marker
         shell: bash
         run: |

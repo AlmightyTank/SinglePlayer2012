@@ -57,6 +57,7 @@ import java.util.logging.Level;
 public final class Launcher {
 
 	private static com.rs.net.LoopbackServer localServer;
+	private static com.rs.db.local.LocalSaveLock localSaveLock;
 
     public static void main(String[] args) throws Exception {
 		Logger.setupFormat();
@@ -81,7 +82,10 @@ public final class Launcher {
 					Path.of(Settings.getConfig().getCachePath()), Path.of(Settings.getConfig().getSavePath()), Path.of(Settings.getDataPath()));
 		}
 
-		if (Settings.getConfig().isSinglePlayer()) com.rs.db.local.LocalFileStore.validateJsonRecords();
+		if (Settings.getConfig().isSinglePlayer()) {
+			localSaveLock = com.rs.db.local.LocalSaveLock.acquire(Path.of(Settings.getConfig().getSavePath()));
+			com.rs.db.local.LocalFileStore.validateJsonRecords();
+		}
 
 		long currentTime = System.currentTimeMillis();
 
@@ -216,6 +220,14 @@ public final class Launcher {
 		WorldThread.quiesceForShutdown();
 		AsyncTaskExecutor.quiesceForShutdown();
 		saveFilesSync();
+		if (localSaveLock != null) {
+			try {
+				localSaveLock.close();
+				localSaveLock = null;
+			} catch (IOException error) {
+				throw new IllegalStateException("Failed to release the local save directory", error);
+			}
+		}
 	}
 
 	public static void shutdown() {
