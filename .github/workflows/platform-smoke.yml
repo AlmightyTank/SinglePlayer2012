@@ -82,6 +82,14 @@ jobs:
           cp="darkan-world-server/build/libs/world-server-2.0.12-all.jar${sep}darkan-client/build/libs/darkan-client-shaded-1.0.1-all.jar"
           javac -cp "$cp" -d build/foundation tools/foundation/com/rs/jagex/GraphicsChecks.java
           java -cp "build/foundation${sep}${cp}" com.rs.jagex.GraphicsChecks --preferences
+      - name: Verify native inventory contract without cache
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          cp="darkan-world-server/build/libs/world-server-2.0.12-all.jar"
+          javac -cp "$cp" -d build/foundation tools/foundation/NativeInventory.java
+          java -cp "build/foundation${sep}${cp}" NativeInventory --self-test
       - name: Create smoke-test cache marker
         shell: bash
         run: |
