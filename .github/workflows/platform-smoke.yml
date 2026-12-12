@@ -106,6 +106,14 @@ jobs:
           cp="darkan-world-server/build/libs/world-server-2.0.12-all.jar"
           javac -cp "$cp" -d build/foundation tools/foundation/BotOwnershipChecks.java
           java -cp "build/foundation${sep}${cp}" BotOwnershipChecks
+      - name: Verify bot restart round trip without a save
+        shell: bash
+        run: |
+          sep=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then sep=";"; fi
+          cp="darkan-world-server/build/libs/world-server-2.0.12-all.jar"
+          javac -cp "$cp" -d build/foundation tools/foundation/BotRestartRoundTrip.java
+          java -cp "build/foundation${sep}${cp}" BotRestartRoundTrip
       - name: Create smoke-test cache marker
         shell: bash
         run: |

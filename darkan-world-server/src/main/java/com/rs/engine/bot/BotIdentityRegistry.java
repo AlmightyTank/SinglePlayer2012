@@ -91,6 +91,13 @@ public final class BotIdentityRegistry {
 		}
 	}
 
+	/** Resolves a display name or legacy alias to its identity, or null when unknown. */
+	public BotIdentity find(String nameOrAlias) {
+		if (nameOrAlias == null || nameOrAlias.isBlank())
+			return null;
+		return byKey.get(BotIdentity.normalize(nameOrAlias));
+	}
+
 	public BotIdentity register(String displayName, boolean humanConflict) {
 		String normalized = BotIdentity.normalize(displayName);
 		String botId = BotIdentity.botIdFor(worldId, normalized);
