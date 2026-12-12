@@ -1,5 +1,6 @@
 package com.rs.game.content.world.npcs
 
+import com.rs.engine.bot.BotIdentity
 import com.rs.game.World
 import com.rs.game.content.world.areas.wilderness.WildernessController
 import com.rs.game.tasks.WorldTasks
@@ -45,7 +46,7 @@ internal fun safeSimulatedPlayerTile(preferred: Tile, seed: Int, maxRadius: Int 
 }
 
 /** A real, server-controlled Player entity with no attached game client. */
-class SimulatedPlayerBot(val definition: SimulatedPlayerDefinition) : Player(simulatedPlayerAccount(definition.name)) {
+class SimulatedPlayerBot(val definition: SimulatedPlayerDefinition, val identity: BotIdentity) : Player(simulatedPlayerAccount(definition.name)) {
     val personality = personalityFor(definition)
     private val seed = definition.name.hashCode().let { if (it == Int.MIN_VALUE) 0 else abs(it) }
     private var home = Tile.of(definition.x, definition.y, definition.plane)
