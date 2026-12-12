@@ -27,6 +27,7 @@ import com.rs.engine.thread.AsyncTaskExecutor;
 import com.rs.engine.thread.WorldThread;
 import com.rs.game.World;
 import com.rs.game.content.world.npcs.SimulatedPlayerHighscores;
+import com.rs.game.content.world.npcs.SimulatedPlayerPopulationManager;
 import com.rs.game.map.ChunkManager;
 import com.rs.game.model.entity.player.Controller;
 import com.rs.game.model.entity.player.Player;
@@ -178,6 +179,7 @@ public final class Launcher {
 				continue;
 			WorldDB.getPlayers().saveSync(player);
 		}
+		SimulatedPlayerPopulationManager.INSTANCE.saveOwnership();
 		WorldPersistentData.save();
 		exportWebsiteHighscores();
 	}
@@ -188,6 +190,7 @@ public final class Launcher {
 				continue;
 			WorldDB.getPlayers().save(player);
 		}
+		SimulatedPlayerPopulationManager.INSTANCE.saveOwnership();
 		WorldPersistentData.save();
 		exportWebsiteHighscores();
 	}

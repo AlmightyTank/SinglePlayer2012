@@ -3,6 +3,7 @@ package com.rs.game.content.world.npcs
 import com.rs.Settings
 import com.rs.engine.bot.BotIdentity
 import com.rs.engine.bot.BotIdentityRegistry
+import com.rs.engine.bot.BotOwnershipStore
 import com.rs.lib.file.JsonFileManager
 import com.rs.lib.game.Tile
 import com.rs.lib.util.Logger
@@ -191,6 +192,14 @@ object SimulatedPlayerPopulationManager {
     fun activeCount(): Int = spawnedBots.count { !it.hasFinished() }
 
     fun activeBots(): List<SimulatedPlayerBot> = spawnedBots.filterNot { it.hasFinished() }
+
+    /** Persists active bot containers with the rest of the world save. */
+    fun saveOwnership() {
+        val bots = activeBots()
+        if (bots.isEmpty()) return
+        bots.forEach { BotOwnershipStore.capture(it.identity.botId, it) }
+        BotOwnershipStore.save()
+    }
 
     fun findByDisplayName(name: String): SimulatedPlayerBot? = activeBots().firstOrNull {
         it.displayName.equals(name.trim(), ignoreCase = true) || it.username.equals(name.trim(), ignoreCase = true)

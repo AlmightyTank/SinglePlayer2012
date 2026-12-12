@@ -1,6 +1,7 @@
 package com.rs.game.content.world.npcs
 
 import com.rs.engine.bot.BotIdentity
+import com.rs.engine.bot.BotOwnershipStore
 import com.rs.game.World
 import com.rs.game.content.world.areas.wilderness.WildernessController
 import com.rs.game.tasks.WorldTasks
@@ -69,6 +70,7 @@ class SimulatedPlayerBot(val definition: SimulatedPlayerDefinition, val identity
         configureSkills()
         SimulatedPlayerActivityManager.restoreProgress(this)
         configureAppearance()
+        BotOwnershipStore.restore(identity.botId, this)
         startHeadless()
         setCanPvp(definition.mode == SimulatedPlayerMode.PK && WildernessController.isAtWild(home))
     }
@@ -142,6 +144,8 @@ class SimulatedPlayerBot(val definition: SimulatedPlayerDefinition, val identity
     override fun finish() {
         if (hasFinished()) return
         SimulatedPlayerActivityManager.onBotFinished()
+        BotOwnershipStore.capture(identity.botId, this)
+        BotOwnershipStore.save()
         setFinished(true)
         World.removePlayer(this)
         com.rs.game.map.ChunkManager.updateChunks(this)
