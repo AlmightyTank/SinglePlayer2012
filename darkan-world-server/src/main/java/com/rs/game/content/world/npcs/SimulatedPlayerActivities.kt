@@ -2,6 +2,8 @@ package com.rs.game.content.world.npcs
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.rs.engine.bot.BotIdentityRegistry
+import com.rs.engine.bot.BotProgressMigration
 import com.rs.game.World
 import com.rs.game.content.skills.fishing.FishingSpot
 import com.rs.game.content.skills.mining.RockType
@@ -120,6 +122,7 @@ object SimulatedPlayerActivityManager {
         loadProgress()
         val key = bot.identity.botId
         val state = progress[key] ?: progress[bot.username.lowercase()]?.also {
+            progress.remove(bot.username.lowercase())
             progress[key] = it
             dirty = true
         } ?: return
@@ -631,7 +634,11 @@ object SimulatedPlayerActivityManager {
         loaded = true
         try {
             val json: String? = World.data.attribs.getO(PROGRESS_ATTR)
-            if (!json.isNullOrBlank()) progress.putAll(gson.fromJson(json, progressType))
+            if (!json.isNullOrBlank()) {
+                val migrated = BotProgressMigration.migrate(json, BotIdentityRegistry.instance())
+                if (migrated != json) dirty = true
+                progress.putAll(gson.fromJson(migrated, progressType))
+            }
         } catch (error: Throwable) {
             Logger.handle(javaClass, "loadProgress", "Unable to restore simulated-player progress", error)
         }

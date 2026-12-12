@@ -91,14 +91,18 @@ public final class BotOwnershipStore {
 	}
 
 	public static void capture(String botId, Player player) {
-		instance().captureBot(botId, player);
+		instance().captureBot(botId, player.getInventory().getItems().getItemsCopy(), player.getEquipment().getItemsCopy());
+	}
+
+	public static void capture(String botId, Item[] inventory, Item[] equipment) {
+		instance().captureBot(botId, inventory, equipment);
 	}
 
 	public BotOwnership get(String botId) {
 		return byBotId.get(botId);
 	}
 
-	private void captureBot(String botId, Player player) {
+	private void captureBot(String botId, Item[] inventory, Item[] equipment) {
 		BotOwnership record = byBotId.get(botId);
 		if (record == null) {
 			record = new BotOwnership();
@@ -107,8 +111,8 @@ public final class BotOwnershipStore {
 			byBotId.put(botId, record);
 		}
 		record.revision++;
-		record.inventory = snapshot(player.getInventory().getItems().getItemsCopy());
-		record.equipment = snapshot(player.getEquipment().getItemsCopy());
+		record.inventory = snapshot(inventory);
+		record.equipment = snapshot(equipment);
 	}
 
 	public static List<BotOwnership.Stack> snapshot(Item[] items) {
@@ -123,15 +127,17 @@ public final class BotOwnershipStore {
 
 	/** Applies a committed snapshot, returning false when the bot has none yet. */
 	public static boolean restore(String botId, Player player) {
-		return instance().restoreBot(botId, player);
+		if (!restore(botId, player.getInventory().getItems(), player.getEquipment()))
+			return false;
+		player.getInventory().refresh();
+		return true;
 	}
 
-	private boolean restoreBot(String botId, Player player) {
-		BotOwnership record = byBotId.get(botId);
+	public static boolean restore(String botId, ItemsContainer<Item> inventory, Equipment equipment) {
+		BotOwnership record = instance().get(botId);
 		if (record == null)
 			return false;
-		apply(record, player.getInventory().getItems(), player.getEquipment());
-		player.getInventory().refresh();
+		apply(record, inventory, equipment);
 		return true;
 	}
 
