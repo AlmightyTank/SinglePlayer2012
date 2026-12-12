@@ -1,6 +1,8 @@
 package com.rs.game.content.world.npcs
 
 import com.rs.Settings
+import com.rs.engine.bot.BotIdentity
+import com.rs.engine.bot.BotIdentityRegistry
 import com.rs.lib.file.JsonFileManager
 import com.rs.lib.game.Tile
 import com.rs.lib.util.Logger
@@ -117,9 +119,16 @@ object SimulatedPlayerPopulationManager {
                 return@forEach
             }
 
-			spawnedBots += SimulatedPlayerBot(definition)
+            val identity = BotIdentityRegistry.register(definition.name)
+            if (identity.status == BotIdentity.Status.QUARANTINED) {
+                Logger.info(javaClass, "load", "Quarantined simulated-player name ${definition.name}: conflicts with an existing human account")
+                return@forEach
+            }
+
+			spawnedBots += SimulatedPlayerBot(definition, identity)
         }
 
+        BotIdentityRegistry.save()
         SimulatedPlayerActivityManager.initialize(spawnedBots)
         SimulatedPlayerSocial.initializeClans()
 

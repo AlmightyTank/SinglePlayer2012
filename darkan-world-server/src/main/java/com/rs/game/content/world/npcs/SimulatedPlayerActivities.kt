@@ -118,7 +118,11 @@ object SimulatedPlayerActivityManager {
 
     fun restoreProgress(bot: SimulatedPlayerBot) {
         loadProgress()
-        val state = progress[bot.username.lowercase()] ?: return
+        val key = bot.identity.botId
+        val state = progress[key] ?: progress[bot.username.lowercase()]?.also {
+            progress[key] = it
+            dirty = true
+        } ?: return
         val legacyCombatLevel = (bot.definition.combatLevel * 0.72).toInt().coerceIn(3, 99)
         val legacyCombatXp = Skills.getXPForLevel(legacyCombatLevel).toDouble()
         val combatSkills = setOf(
@@ -470,7 +474,7 @@ object SimulatedPlayerActivityManager {
 
     private fun saveRealProgress(bot: SimulatedPlayerBot) {
         if (bot.tickCounter % 20L != 0L) return
-        val state = progress.getOrPut(bot.username.lowercase()) { SavedBotProgress(statGeneration = 2) }
+        val state = progress.getOrPut(bot.identity.botId) { SavedBotProgress(statGeneration = 2) }
         var changed = false
         for (skill in 0 until Skills.SIZE) {
             val xp = bot.skills.getXp(skill)
